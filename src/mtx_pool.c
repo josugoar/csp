@@ -1,12 +1,12 @@
 #include "mtx_pool.h"
 
-constexpr auto csp_mtx_count = 32;
+constexpr auto csp_mtx_count = (size_t)32;
+static_assert(csp_mtx_count > 0 && (csp_mtx_count & (csp_mtx_count - 1)) == 0,
+              "csp_mtx_count must be a positive power of two");
+
 static auto csp_mtx_pool = (mtx_t[csp_mtx_count]){};
 
 static auto csp_mtx_pool_flag = (once_flag)ONCE_FLAG_INIT;
-
-static_assert((csp_mtx_count > 0) && ((csp_mtx_count & (csp_mtx_count - 1)) == 0),
-              "csp_mtx_count must be a positive power of two");
 
 static void csp_mtx_pool_init(void);
 
