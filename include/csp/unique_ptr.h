@@ -5,10 +5,8 @@
 
 #include "csp/exception.h"
 
-#if defined __has_attribute
-#if __has_attribute(cleanup)
-#define csp_unique_ptr_cleanup __attribute__((cleanup(csp_unique_ptr_destroy))) csp_unique_ptr
-#endif
+#if __has_c_attribute(gnu::cleanup)
+#define csp_unique_ptr_cleanup [[gnu::cleanup(csp_unique_ptr_destroy)]] csp_unique_ptr
 #endif
 
 typedef void csp_default_delete_T;
