@@ -66,11 +66,15 @@ void consume_shared_ptr(csp_shared_ptr s);
 
 int main(void)
 {
+    /*
+     * Manual csp_unique_ptr management.
+     * A unique_ptr with a custom deleter is created, moved and destroyed.
+     */
     {
         struct foo *p = (struct foo *)malloc(sizeof(*p));
         if (!p)
         {
-            return EXIT_FAILURE;
+            return;
         }
 
         csp_unique_ptr u = csp_unique_ptr_init_pd(p, foo_destroy);
@@ -78,17 +82,23 @@ int main(void)
         p = (struct foo *)csp_unique_ptr_get(&u);
         p->bar = nullptr;
 
+        // Move ownership out of u, leaving it empty
         consume_unique_ptr(csp_unique_ptr_init_move_u(&u));
 
+        // Safe to call even if u was already moved
         csp_unique_ptr_destroy(&u);
     }
 
+    /*
+     * Automatic RAII-style csp_unique_ptr management with the cleanup attribute.
+     * The compiler destroys the unique_ptr at the end of the scope.
+     */
 #if __has_c_attribute(gnu::cleanup)
     {
         struct foo *p = (struct foo *)malloc(sizeof(*p));
         if (!p)
         {
-            return EXIT_FAILURE;
+            return;
         }
 
         csp_unique_ptr_cleanup u = csp_unique_ptr_init_pd(p, foo_destroy);
@@ -100,12 +110,16 @@ int main(void)
     }
 #endif
 
+    /*
+     * Automatic csp_unique_ptr management with C2Y TS 25755 defer.
+     * Defer runs csp_unique_ptr_destroy at the end of the scope.
+     */
 #ifdef __STDC_DEFER_TS25755__
     {
         struct foo *p = (struct foo *)malloc(sizeof(*p));
         if (!p)
         {
-            return EXIT_FAILURE;
+            return;
         }
 
         csp_unique_ptr u = csp_unique_ptr_init_pd(p, foo_destroy);
@@ -118,6 +132,10 @@ int main(void)
     }
 #endif
 
+    /*
+     * Shared pointer created with csp_make_shared and moved into a function.
+     * Both the control block and the object are allocated together.
+     */
     {
         auto e = (csp_exception)CSP_SUCCESS;
 
@@ -126,31 +144,35 @@ int main(void)
         auto s = csp_make_shared(sizeof(int), &p, &e);
         if (e != CSP_SUCCESS)
         {
-            return EXIT_FAILURE;
+            return;
         }
 
+        // Move s ownership without changing the reference count
         consume_shared_ptr(csp_shared_ptr_init_move_s(&s));
 
         csp_shared_ptr_destroy(&s);
     }
 
+    /*
+     * Uninitialized shared pointer created with csp_make_shared_for_overwrite.
+     * The value is written directly and a copy that shares ownership is returned.
+     */
     {
         auto e = (csp_exception)CSP_SUCCESS;
 
         auto s = csp_make_shared_for_overwrite(sizeof(int), &e);
         if (e != CSP_SUCCESS)
         {
-            return EXIT_FAILURE;
+            return;
         }
 
         *(int *)csp_shared_ptr_get(&s) = 1;
 
+        // Copy s to share ownership and increment the reference count
         consume_shared_ptr(csp_shared_ptr_init_copy_s(&s));
 
         csp_shared_ptr_destroy(&s);
     }
-
-    return EXIT_SUCCESS;
 }
 
 void foo_destroy(struct foo *p)
