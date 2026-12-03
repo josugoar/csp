@@ -70,7 +70,7 @@ int main(void)
         struct foo *p = (struct foo *)malloc(sizeof(*p));
         if (!p)
         {
-            return;
+            return EXIT_FAILURE;
         }
 
         csp_unique_ptr u = csp_unique_ptr_init_pd(p, foo_destroy);
@@ -88,7 +88,7 @@ int main(void)
         struct foo *p = (struct foo *)malloc(sizeof(*p));
         if (!p)
         {
-            return;
+            return EXIT_FAILURE;
         }
 
         csp_unique_ptr_cleanup u = csp_unique_ptr_init_pd(p, foo_destroy);
@@ -105,7 +105,7 @@ int main(void)
         struct foo *p = (struct foo *)malloc(sizeof(*p));
         if (!p)
         {
-            return;
+            return EXIT_FAILURE;
         }
 
         csp_unique_ptr u = csp_unique_ptr_init_pd(p, foo_destroy);
@@ -126,7 +126,7 @@ int main(void)
         auto s = csp_make_shared(sizeof(int), &p, &e);
         if (e != CSP_SUCCESS)
         {
-            return;
+            return EXIT_FAILURE;
         }
 
         consume_shared_ptr(csp_shared_ptr_init_move_s(&s));
@@ -140,7 +140,7 @@ int main(void)
         auto s = csp_make_shared_for_overwrite(sizeof(int), &e);
         if (e != CSP_SUCCESS)
         {
-            return;
+            return EXIT_FAILURE;
         }
 
         *(int *)csp_shared_ptr_get(&s) = 1;
@@ -149,6 +149,8 @@ int main(void)
 
         csp_shared_ptr_destroy(&s);
     }
+
+    return EXIT_SUCCESS;
 }
 
 void foo_destroy(struct foo *p)
