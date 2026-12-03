@@ -47,127 +47,124 @@ CSP (C Smart Pointers) is a C++ inspired smart pointer library for C23 (can be b
 ## Example
 
 ```c
-// [Optional] Ensure that the cleanup attribute is present
-// as already explained
-#if defined __has_attribute
-#if __has_attribute(cleanup)
-#define HAS_CLEANUP_ATTRIBUTE
-#endif
-#endif
-
-#ifdef HAS_CLEANUP_ATTRIBUTE
-#define csp_unique_ptr csp_unique_ptr_cleanup
-#define csp_shared_ptr csp_shared_ptr_cleanup
-#define csp_weak_ptr csp_weak_ptr_cleanup
-#endif
-
-// You can include the entire library with the csp header
 #include <csp.h>
+#include <stdlib.h>
+#ifdef __STDC_DEFER_TS25755__
+#include <stddefer.h>
+#endif
 
-// Or include only the specific smart pointer you want
-#include <csp/unique_ptr.h>
-#include <csp/shared_ptr.h>
-
-// Smart pointers are passed by value (like normal pointers)
-void unique_pointer_consumer(csp_unique_ptr);
-
-void shared_pointer_consumer(csp_shared_ptr);
-
-struct foo {
-    int foo;
-    int bar;
-    int baz;
-    int *allocated_memory;
+struct foo
+{
+    int *bar;
 };
 
-void foo_destroy(struct foo *const p)
+void foo_destroy(struct foo *p);
+
+void consume_unique_ptr(csp_unique_ptr u);
+
+void consume_shared_ptr(csp_shared_ptr s);
+
+int main(void)
 {
-    free(p->allocated_memory);
+    {
+        struct foo *p = (struct foo *)malloc(sizeof(*p));
+        if (!p)
+        {
+            return;
+        }
+
+        csp_unique_ptr u = csp_unique_ptr_init_pd(p, foo_destroy);
+
+        p = (struct foo *)csp_unique_ptr_get(&u);
+        p->bar = nullptr;
+
+        consume_unique_ptr(csp_unique_ptr_init_move_u(&u));
+
+        csp_unique_ptr_destroy(&u);
+    }
+
+#if __has_c_attribute(gnu::cleanup)
+    {
+        struct foo *p = (struct foo *)malloc(sizeof(*p));
+        if (!p)
+        {
+            return;
+        }
+
+        csp_unique_ptr_cleanup u = csp_unique_ptr_init_pd(p, foo_destroy);
+
+        p = (struct foo *)csp_unique_ptr_get(&u);
+        p->bar = nullptr;
+
+        consume_unique_ptr(csp_unique_ptr_init_move_u(&u));
+    }
+#endif
+
+#ifdef __STDC_DEFER_TS25755__
+    {
+        struct foo *p = (struct foo *)malloc(sizeof(*p));
+        if (!p)
+        {
+            return;
+        }
+
+        csp_unique_ptr u = csp_unique_ptr_init_pd(p, foo_destroy);
+        defer csp_unique_ptr_destroy(&u);
+
+        p = (struct foo *)csp_unique_ptr_get(&u);
+        p->bar = nullptr;
+
+        consume_unique_ptr(csp_unique_ptr_init_move_u(&u));
+    }
+#endif
+
+    {
+        auto e = (csp_exception)CSP_SUCCESS;
+
+        int p = 1;
+
+        auto s = csp_make_shared(sizeof(int), &p, &e);
+        if (e != CSP_SUCCESS)
+        {
+            return;
+        }
+
+        consume_shared_ptr(csp_shared_ptr_init_move_s(&s));
+
+        csp_shared_ptr_destroy(&s);
+    }
+
+    {
+        auto e = (csp_exception)CSP_SUCCESS;
+
+        auto s = csp_make_shared_for_overwrite(sizeof(int), &e);
+        if (e != CSP_SUCCESS)
+        {
+            return;
+        }
+
+        *(int *)csp_shared_ptr_get(&s) = 1;
+
+        consume_shared_ptr(csp_shared_ptr_init_copy_s(&s));
+
+        csp_shared_ptr_destroy(&s);
+    }
+}
+
+void foo_destroy(struct foo *p)
+{
+    free(p->bar);
     free(p);
 }
 
-// When construction the smart pointers notice how const
-// correctness can still be respected without having to
-// jump through hoops
-int main(void)
+void consume_unique_ptr(csp_unique_ptr u)
 {
-    // CSP returns an error code if something goes wrong
-    csp_exception e;
-
-    // Create a unique pointer to a struct foo with a custom
-    // deleter that is able to free the internal memory managed
-    // by the pointer itself
-    csp_unique_ptr u = csp_unique_ptr_init_pd(malloc(sizeof(struct foo)), foo_destroy, &e);
-
-    // Recommended to check for errors
-    if (e != CSP_SUCCESS) {
-        // Handle error
-    }
-
-    // Initialize allocated memory to nothing to not crash the
-    // program. Pointer can be initialized now or before making
-    // it smart
-    const auto foo = (struct foo *)csp_unique_ptr_get(&u);
-    foo->allocated_memory = nullptr;
-
-    // Ownership is fully delegated to the consumer
-    // when moving a unique pointer
-    unique_pointer_consumer(csp_unique_ptr_init_move_u(&u));
-
-    // Cleanup pointers don't need to be manually destroyed, but should
-    // be avoided unless using gnuc extensions
-    // Only one allocation is made (optimization)
-    csp_shared_ptr r = csp_make_shared_for_overwrite(sizeof(int), &e);
-
-    if (e != CSP_SUCCESS) {
-        // Handle error
-    }
-
-    // Now it is even possible to initialize pointer directly, which is much more ergonomic
-    int member = 10;
-    auto other = csp_make_shared(sizeof(int), &member, &e);
-
-    if (e != CSP_SUCCESS) {
-        // Handle error
-    }
-
-    // "Constructors" type functions return a copy (inexpensive) of the
-    // created shared pointer that stores a pointer to the internally
-    // allocated memory
-
-    // Access the pointer using the get function
-    // You can manipulate the value this way
-    const auto p = (int *)csp_shared_ptr_get(&r);
-
-    // Access the deleter that will be used to destroy the object
-    const auto d = csp_shared_ptr_get_deleter(&r);
-
-    // Share ownership of the pointer with another function
-    shared_pointer_consumer(csp_shared_ptr_init_copy_s(&r));
-
-    // Let go of your ownership and pass it to the consumer
-    shared_pointer_consumer(csp_shared_ptr_init_move_s(&r));
-
-    // Remember, this check is not necessary, it is here for illustrative purposes only
-#ifndef HAS_CLEANUP_ATTRIBUTE
-    csp_shared_ptr_destroy(&other);
-#endif
-
-    // This will decrement the internal reference counter and destroy the
-    // object if it reaches 0. A cleanup pointer does not need to call it.
-#ifndef HAS_CLEANUP_ATTRIBUTE
-    csp_shared_ptr_destroy(&r);
-#endif
-
-    // Now destroy will not do anything because u does not own the pointer
-    // Again, recommended to destroy the pointer manually, there is no way
-    // around it in standard C without using extremely costly abstractions
-    // (glib) or macro magic, which is arguably worse than anything else
-#ifndef HAS_CLEANUP_ATTRIBUTE
     csp_unique_ptr_destroy(&u);
-#endif
+}
 
-    return 0;
+void consume_shared_ptr(csp_shared_ptr s)
+{
+    csp_shared_ptr_destroy(&s);
 }
 ```
 
