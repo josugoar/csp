@@ -174,7 +174,8 @@ void csp_atomic_shared_ptr_wait_explicit(const csp_atomic_shared_ptr* const _thi
             break;
         }
 
-        if (_count < _polling_count) {
+        if (_count < _polling_count)
+        {
             ++_count;
 
             continue;
@@ -187,11 +188,11 @@ void csp_atomic_shared_ptr_wait_explicit(const csp_atomic_shared_ptr* const _thi
         const auto _elapsed_ms = _now_ms - _start_ms;
         if (_elapsed_ms > 128)
         {
-            thrd_sleep(&(struct timespec) { .tv_nsec = 8000000 }, NULL);
+            thrd_sleep(&(struct timespec){ .tv_nsec = 8000000 }, NULL);
         }
         else if (_elapsed_ms > 64)
         {
-            thrd_sleep(&(struct timespec) { .tv_nsec = _elapsed_ms * 500000 }, NULL);
+            thrd_sleep(&(struct timespec){ .tv_nsec = _elapsed_ms * 500000 }, NULL);
         }
         else if (_elapsed_ms > 4)
         {

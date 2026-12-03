@@ -5,7 +5,8 @@
 
 typedef int A;
 
-void test(void) {
+void test(void)
+{
     A* const p1 = (A*)malloc(sizeof(*p1));
     *p1 = 1;
     csp_unique_ptr s1 = csp_unique_ptr_init_p(p1);

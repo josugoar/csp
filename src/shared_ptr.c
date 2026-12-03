@@ -30,7 +30,7 @@ csp_shared_ptr csp_shared_ptr_init_p(csp_shared_ptr_T* const _p, csp_exception* 
 
         *_e = CSP_BAD_ALLOC;
 
-        return (csp_shared_ptr) {};
+        return (csp_shared_ptr){};
     }
 
     const auto _this = (csp_shared_ptr){ ._p = _p, ._cntrl = csp_cntrl_blk_init(_cntrl, _p, csp_default_delete, csp_default_allocator) };
@@ -55,7 +55,7 @@ csp_shared_ptr csp_shared_ptr_init_pd(csp_shared_ptr_T* const _p, const csp_shar
 
         *_e = CSP_BAD_ALLOC;
 
-        return (csp_shared_ptr) {};
+        return (csp_shared_ptr){};
     }
 
     const auto _this = (csp_shared_ptr){ ._p = _p, ._cntrl = csp_cntrl_blk_init(_cntrl, _p, _d, csp_default_allocator) };
@@ -81,7 +81,7 @@ csp_shared_ptr csp_shared_ptr_init_pda(csp_shared_ptr_T* const _p, const csp_sha
 
         *_e = CSP_BAD_ALLOC;
 
-        return (csp_shared_ptr) {};
+        return (csp_shared_ptr){};
     }
 
     const auto _this = (csp_shared_ptr){ ._p = _p, ._cntrl = csp_cntrl_blk_init(_cntrl, _p, _d, _a) };
@@ -174,7 +174,7 @@ csp_shared_ptr csp_shared_ptr_init_copy_w(const csp_weak_ptr* const _r, csp_exce
     {
         *_e = CSP_BAD_WEAK_PTR;
 
-        return (csp_shared_ptr) {};
+        return (csp_shared_ptr){};
     }
 
     const auto _this = (csp_shared_ptr){ ._p = _r->_p, ._cntrl = _cntrl };
@@ -197,7 +197,7 @@ csp_shared_ptr csp_shared_ptr_init_move_u(csp_unique_ptr* const _r, csp_exceptio
     {
         *_e = CSP_SUCCESS;
 
-        return (csp_shared_ptr) {};
+        return (csp_shared_ptr){};
     }
 
     const auto _cntrl = (csp_cntrl_blk*)csp_default_allocator->allocate(sizeof(csp_cntrl_blk));
@@ -205,7 +205,7 @@ csp_shared_ptr csp_shared_ptr_init_move_u(csp_unique_ptr* const _r, csp_exceptio
     {
         *_e = CSP_BAD_ALLOC;
 
-        return (csp_shared_ptr) {};
+        return (csp_shared_ptr){};
     }
 
     const auto _this = (csp_shared_ptr){ ._p = csp_unique_ptr_release(_r), ._cntrl = csp_cntrl_blk_init(_cntrl, _r->_p, _r->_d, csp_default_allocator) };
@@ -486,7 +486,7 @@ csp_shared_ptr csp_allocate_shared_for_overwrite(const size_t _size, const csp_s
     {
         *_e = CSP_BAD_ALLOC;
 
-        return (csp_shared_ptr) {};
+        return (csp_shared_ptr){};
     }
 
     const auto _p = (csp_shared_ptr_T*)_ptr;
@@ -510,7 +510,7 @@ csp_shared_ptr csp_allocate_shared_for_overwrite_d(const size_t _size, const csp
     {
         *_e = CSP_BAD_ALLOC;
 
-        return (csp_shared_ptr) {};
+        return (csp_shared_ptr){};
     }
 
     const auto _p = (csp_shared_ptr_T*)_ptr;

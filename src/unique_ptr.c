@@ -222,7 +222,7 @@ csp_unique_ptr csp_make_unique_for_overwrite(const size_t _size, csp_exception* 
     {
         *_e = CSP_BAD_ALLOC;
 
-        return (csp_unique_ptr) {};
+        return (csp_unique_ptr){};
     }
 
     const auto _p = (csp_unique_ptr_T*)_ptr;
@@ -245,7 +245,7 @@ csp_unique_ptr csp_make_unique_for_overwrite_d(const size_t _size, const csp_uni
     {
         *_e = CSP_BAD_ALLOC;
 
-        return (csp_unique_ptr) {};
+        return (csp_unique_ptr){};
     }
 
     const auto _p = (csp_unique_ptr_T*)_ptr;

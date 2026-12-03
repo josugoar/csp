@@ -5,7 +5,8 @@
 
 typedef int A;
 
-void test(void) {
+void test(void)
+{
   // Pointers of same type
   {
     A* const ptr1 = (A*)malloc(sizeof(*ptr1));
